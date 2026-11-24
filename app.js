@@ -18,6 +18,7 @@ const ease = () => getComputedStyle(root).getPropertyValue('--sp').trim() || 'ea
 const get = (obj, path) => path.split('.').reduce((a, k) => a && a[k], obj);
 // '#' links show a placeholder notice; real URLs open in a new tab.
 const linkAttrs = (h) => (!h || h === '#' ? ' href="#" data-ph' : ` href="${h}" target="_blank" rel="noreferrer"`);
+const downloadAttrs = (h) => (!h || h === '#' ? ' href="#" data-ph' : ` href="${h}" download="Mitansh_Mistry_Resume.pdf"`);
 
 /* Continuous-corner (superellipse) mask for app icons */
 (() => {
@@ -35,15 +36,15 @@ const linkAttrs = (h) => (!h || h === '#' ? ' href="#" data-ph' : ` href="${h}" 
 })();
 
 /* 2. Render -------------------------------------------------------------- */
-const icon = (p, x = '') => `<i class="pi" style="--c1:${p.c[0]};--c2:${p.c[1]}${x}">${ic(p.ic)}</i>`;
+const icon = (p, x = '') => `<i class="pi${p.img ? ' im' : ''}" style="--c1:${p.c[0]};--c2:${p.c[1]}${x}">${p.img ? `<img src="${p.img}" alt="" width="256" height="256">` : ic(p.ic)}</i>`;
 const prow = (k, p) =>
   `<button class="row pr" data-open="${k}">${icon(p)}<span class="t"><b>${p.t}</b><span>${p.s}</span></span><span class="get">Open</span></button>`;
 const tile = (i, l, attrs) => `<a class="tile"${attrs}>${ic(i)}<span>${l}</span></a>`;
 const ACTS = [
-  tile('mail', 'Email', ` href="mailto:${person.email}"`),
+  `<button class="tile" type="button" data-copy-email aria-label="Copy email address">${ic('mail')}<span>Email</span></button>`,
   tile('gh', 'GitHub', linkAttrs(links.github)),
   tile('in', 'LinkedIn', linkAttrs(links.linkedin)),
-  tile('doc', 'Resume', linkAttrs(links.resume)),
+  tile('doc', 'Resume', downloadAttrs(links.resume)),
 ].join('');
 
 const widget = (w) => {
@@ -53,11 +54,18 @@ const widget = (w) => {
 const skillRow = (s) =>
   `<div class="row ri"><i class="sq" style="background:${s.color}">${ic(s.icon)}</i>${s.label}<span class="v">${s.value}</span></div>`;
 
+// iPhone frame for the featured card: bezel, status bar, Dynamic Island, then the phone screenshot
+const PHONE = (src) =>
+  `<span class="ph" aria-hidden="true"><span class="pf"><span class="sc"><span class="st"><time>9:41</time><i></i><svg viewBox="0 0 100 24"><rect x="0" y="14" width="5" height="7" rx="1.2"/><rect x="8" y="10" width="5" height="11" rx="1.2"/><rect x="16" y="6" width="5" height="15" rx="1.2"/><rect x="24" y="1.5" width="5" height="19.5" rx="1.2"/><path d="M45.5 5.2c4.2 0 8 1.7 10.9 4.5l-2.3 2.4a12.4 12.4 0 0 0-17.2 0l-2.3-2.4a15.7 15.7 0 0 1 10.9-4.5zm0 6.5c2.5 0 4.8 1 6.6 2.7l-2.4 2.4a6.4 6.4 0 0 0-8.4 0l-2.4-2.4a9.4 9.4 0 0 1 6.6-2.7zm0 6.3c1 0 1.9.4 2.600 1.100l-2.600 2.700-2.600-2.700c.7-.7 1.600-1.100 2.600-1.100z"/><rect x="66.5" y="3" width="26" height="15" rx="4.5" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="68.5" y="5" width="22" height="11" rx="3"/><rect x="94.5" y="8" width="2" height="5" rx="1" opacity=".45"/></svg></span><img src="${src}" alt="" width="362" height="780" decoding="async"></span></span></span>`;
+
 function renderStatic() {
   document.title = 'Mitansh’s Portfolio';
   document.querySelectorAll('[data-c]').forEach((el) => { el.textContent = get(CONTENT, el.dataset.c); });
   document.querySelector('.chip').append(person.status);
-  document.querySelector('.feat').dataset.open = featured.project;
+  const feat = document.querySelector('.feat');
+  feat.dataset.open = featured.project;
+  if (featured.bg) feat.style.backgroundImage = `url("${featured.bg}")`;
+  if (featured.phone) feat.insertAdjacentHTML('beforeend', PHONE(featured.phone));
   document.querySelectorAll('a[data-vcf]').forEach((a) => { a.href = person.vcf; });
   document.querySelectorAll('.acts').forEach((e) => { e.innerHTML = ACTS; });
   $('skills').innerHTML = skills.map(skillRow).join('');
@@ -68,13 +76,13 @@ function renderDetail(id) {
   const p = P[id];
   detail.innerHTML = `<div class="navbar"><button class="gbtn round glass ix" data-back id="bkb">${ic('back').replace('class="i"', 'class="i b"')}</button><span class="nt">${p.t}</span><button class="gbtn round glass ix" data-share aria-label="Share">${ic('share')}</button></div>
 <div class="scroll"><div class="col"><div class="dh">${icon(p)}<div><h1 tabindex="-1" id="dt">${p.t}</h1><p>${p.s}</p></div></div>
-<div class="btns"><a class="cta"${linkAttrs(p.live)}>View live</a><a class="cta g"${linkAttrs(p.repo)}>Source</a></div>
+<div class="btns">${p.live && p.live !== '#' ? `<a class="cta"${linkAttrs(p.live)}>View live</a>` : ''}<a class="cta g"${linkAttrs(p.repo)}>Source</a></div>
 <div class="strip">${p.i.map(([a, b, c]) => `<div class="cx"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join('')}</div>
-<h2 class="sh">Preview</h2><div class="shots">${[1, 2, 3].map(() => `<div class="shot">Screenshot</div>`).join('')}</div>
-<h2 class="sh">What I built</h2><p class="clamp sel" id="wb">${p.w}</p><button class="more" id="more">more</button>
+<h2 class="sh">Preview</h2><div class="shots">${(p.shots || [1, 2, 3]).map((s) => (s.src ? `<img class="shot im" src="${s.src}" alt="${s.alt}">` : `<div class="shot">Screenshot</div>`)).join('')}</div>
+<h2 class="sh">What I built</h2><p class="${p.wMore ? 'sel' : 'clamp sel'}" id="wb">${p.w}</p>${p.wMore ? `<p class="sel" id="wb-more" hidden>${p.wMore}</p>` : ''}<button class="more" id="more">more</button>
 <h2 class="sh">What’s New<button data-vh>Version History</button></h2><div class="vh"><div class="l"><b>Version ${p.v[0][0]}</b><span>${p.v[0][1]}</span></div><p class="sel">${p.v[0][3]}</p></div>
 <h2 class="sh">Results</h2><div class="res">${p.r.map(([a, b]) => `<div class="rc"><b>${a}</b><span>${b}</span></div>`).join('')}</div>
-<h2 class="sh">Information</h2><div class="group"><div class="row">Stack<span class="v">${p.stack}</span></div><div class="row">Live<a class="v"${linkAttrs(p.live)} style="color:var(--blue)">Open site</a></div><div class="row">Source<a class="v"${linkAttrs(p.repo)} style="color:var(--blue)">Repository</a></div></div>
+<h2 class="sh">Information</h2><div class="group"><div class="row">Technology stack<span class="v">${p.stack}</span></div>${p.live && p.live !== '#' ? `<div class="row">Live site<a class="v"${linkAttrs(p.live)} style="color:var(--blue)">${p.liveText || 'Open site'}</a></div>` : ''}<div class="row">Source repository<a class="v"${linkAttrs(p.repo)} style="color:var(--blue)">${p.repoText || 'Repository'}</a></div></div>
 <h2 class="sh">More by ${person.name}<button data-nav="projects">See All</button></h2><div class="group">${Object.entries(P).filter(([k]) => k !== id).map(([k, q]) => prow(k, q)).join('')}</div>
 </div></div>`;
 }
@@ -199,17 +207,51 @@ function toast(m) {
   }, 1600);
 }
 
+async function copyEmail() {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(person.email);
+    } else {
+      const input = document.createElement('textarea');
+      input.value = person.email;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.append(input);
+      input.select();
+      try {
+        if (!document.execCommand('copy')) throw new Error('Copy failed');
+      } finally {
+        input.remove();
+      }
+    }
+    toast('Copied to clipboard');
+  } catch {
+    toast('Couldn’t copy email');
+  }
+}
+
 const VH = (id) =>
   `<div class="group">${P[id].v.map(([n, , d, t]) => `<div class="row s vh"><div class="l"><b>Version ${n}</b><span>${d}</span></div><p class="sel">${t}</p></div>`).join('')}</div>`;
 
 /* 5. Appearance ---------------------------------------------------------- */
-const isDark = () => root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+const isDark = () => root.dataset.theme === 'dark';
+const appearanceModes = ['light', 'dark'];
+
+function syncAppearance() {
+  const mode = root.dataset.theme;
+  const d = isDark();
+  appearanceModes.forEach((m) => {
+    const b = $(`pv-${m[0]}`);
+    b.setAttribute('aria-checked', m === mode);
+    b.tabIndex = m === mode ? 0 : -1;
+  });
+  $('theme-color').content = d ? '#000000' : '#f2f2f7';
+}
 
 function setMode(m) {
   root.dataset.theme = m;
-  const d = isDark();
-  $('pv-l').setAttribute('aria-checked', !d);
-  $('pv-d').setAttribute('aria-checked', d);
+  syncAppearance();
 }
 
 /* 6. Event handlers ------------------------------------------------------ */
@@ -225,14 +267,29 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s);
   if (q('[data-ph]')) { e.preventDefault(); toast('Placeholder link'); return; }
+  if (q('[data-copy-email]')) { copyEmail(); return; }
   // Add to Contacts is a real .vcf link on your own site; inside the claude.ai preview frame downloads are blocked
   if (q('[data-vcf]')) { if (self !== top) { e.preventDefault(); toast('Works on your own site'); } return; }
   if (q('[data-share]')) {
     const d = { title: P[curId].t + ' – ' + person.name, url: location.href };
-    (navigator.share ? navigator.share(d) : Promise.reject()).catch((err) => {
-      if (err && err.name === 'AbortError') return;
-      navigator.clipboard?.writeText(location.href).then(() => toast('Link copied'), () => toast('Sharing isn’t available here'));
-    });
+    const copyLink = () => {
+      if (typeof navigator.clipboard?.writeText !== 'function') {
+        toast('Sharing isn’t available here');
+        return;
+      }
+      navigator.clipboard.writeText(location.href).then(
+        () => toast('Link copied'),
+        () => toast('Sharing isn’t available here')
+      );
+    };
+    if (typeof navigator.share === 'function') {
+      navigator.share(d).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        copyLink();
+      });
+    } else {
+      copyLink();
+    }
     return;
   }
   if (q('[data-vh]')) return openSheet(q('[data-vh]'), 'Version History', VH(curId));
@@ -247,6 +304,12 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (q('#more')) {
+    const continuation = $('wb-more');
+    if (continuation) {
+      continuation.hidden = !continuation.hidden;
+      $('more').textContent = continuation.hidden ? 'more' : 'less';
+      return;
+    }
     const w = $('wb');
     w.classList.toggle('x');
     $('more').textContent = w.classList.contains('x') ? 'less' : 'more';
@@ -259,7 +322,17 @@ $('glass').addEventListener('input', (e) => {
   root.style.setProperty('--ga', (0.25 + e.target.value * 0.0067).toFixed(2));
   e.target.style.setProperty('--p', e.target.value + '%');
 });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !sheet.hidden) closeSheet();
+  const button = e.target.closest?.('[data-mode]');
+  if (!button || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const current = appearanceModes.indexOf(button.dataset.mode);
+  const direction = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+  const mode = appearanceModes[(current + direction + appearanceModes.length) % appearanceModes.length];
+  setMode(mode);
+  $(`pv-${mode[0]}`).focus();
+});
 
 /* 7. Scroll effects: large title collapse, dock minimize, detail nav slide-away */
 const lastScroll = new WeakMap();

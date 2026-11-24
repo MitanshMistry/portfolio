@@ -17,16 +17,18 @@ const CONTENT = {
   },
 
   links: {
-    github: '#',
+    github: 'https://github.com/MitanshMistry',
     linkedin: 'https://www.linkedin.com/in/mitanshmistry',
-    resume: '#',
+    resume: 'Mitansh_Mistry_Resume.pdf',
   },
 
   featured: {
     project: 'project-one',
     label: 'Featured project',
-    title: 'Campus Resource Optimization Platform',
-    blurb: 'Real-time campus facility booking with conflict resolution and usage insights.',
+    title: 'ParkHFX',
+    blurb: 'Peer-to-peer parking marketplace for Halifax.',
+    bg: 'images/parkhfx-desktop.webp', // optional: wide screenshot used as the card background
+    phone: 'images/parkhfx-mobile.webp', // optional: phone screenshot shown in an iPhone frame
   },
 
   about: 'Bachelor of Applied Computer Science student at Dalhousie University, with experience in full-stack development, data analysis, and software engineering. Interested in building reliable web applications, data-driven systems, and practical tools.',
@@ -46,36 +48,55 @@ const CONTENT = {
   // t title · s subtitle · ic icon · c icon colors · i info strip [label, value, sub]
   // w description · v versions [number, short date, full date, notes] (newest first)
   // r results [number, label] · live / repo links ('#' = placeholder)
+  // img icon image (optional, replaces the glyph) · shots screenshots [{ src, alt }] (optional, replaces the placeholders)
   projects: {
     'project-one': {
-      t: 'Campus Resource Optimization Platform',
-      s: 'Real-time facility booking and campus space optimization.',
+      t: 'ParkHFX',
+      s: 'Peer-to-peer parking marketplace for Halifax',
       ic: 'code',
       c: ['#5eb0ff', '#0a64e8'],
-      i: [['Locations', '10+', 'Campus facilities'], ['Bookings', '50+', 'Processed'], ['Conflict reduction', '40%', 'During testing'], ['Utilization', '+25%', 'During testing']],
-      w: 'Built a mobile-responsive facility-booking platform using Django and PostgreSQL across more than ten campus locations. The platform processes bookings, resolves concurrent conflicts, displays live availability through WebSockets, and recommends locations using usage patterns.',
+      i: [['Backend', 'Java 25', 'Spring Boot 3.5'], ['Frontend', 'React 19', 'TypeScript, Vite, Leaflet'], ['Database', 'PostGIS', 'PostgreSQL 16, Flyway'], ['Listings', '70', 'Seeded, Halifax area']],
+      w: 'ParkHFX is a peer-to-peer parking marketplace for Halifax, built for drivers and local parking hosts. I built a React and TypeScript frontend with an interactive Leaflet map, and a Spring Boot backend on PostgreSQL/PostGIS with JWT authentication, spatial listing search, and bookings. Double bookings are prevented at the database level: a GiST exclusion constraint rejects overlapping pending or confirmed reservations.',
+      wMore: 'Drivers can browse listings by text, map bounds, covered parking, or EV charging, open details with photos, amenities, host information, and availability, and review a date-and-time reservation. Booking ranges are half-open, so one booking can end exactly when the next begins, and pending holds expire after ten minutes. Listings are stored as PostGIS geography points with a spatial index, seeded with 70 Halifax-area listings. The live site on GitHub Pages is a frontend demo running on local demo listing data, and checkout is a demo; payments are not enabled. The full stack, including the API and database, runs locally with Docker Compose.',
       v: [
-        ['1.0', 'Resume project', 'Project release', 'Built and tested the booking platform with live availability and conflict resolution.'],
+        ['0.3', 'Slices 1-3', 'In progress', 'Added the double-booking guard, authentication, and the listings API with map search. The booking flow, host dashboard, and deployment are next.'],
       ],
-      r: [['50+', 'Bookings processed'], ['40%', 'Conflict reduction'], ['25%', 'Utilization improvement']],
-      stack: 'Python, Django, PostgreSQL, WebSockets',
-      live: '#',
-      repo: '#',
+      r: [['24', 'Backend tests passing'], ['70', 'Seeded Halifax listings'], ['3', 'Frontend tests passing']],
+      stack: 'React 19, TypeScript, Vite, Leaflet, Java 25, Spring Boot 3.5, PostgreSQL/PostGIS',
+      live: 'https://mitanshmistry.github.io/parkhfx/#/explore',
+      repo: 'https://github.com/MitanshMistry/parkhfx',
+      liveText: 'mitanshmistry.github.io/parkhfx',
+      repoText: 'github.com/MitanshMistry/parkhfx',
+      img: 'images/parkhfx-icon.png',
+      shots: [
+        { src: 'images/parkhfx-mobile.webp', alt: 'ParkHFX home page on a phone, showing the destination, date and arrival time search form.' },
+        { src: 'images/parkhfx-listing.webp', alt: 'ParkHFX listing page on a phone, showing a photo of a Downtown Halifax driveway, the price of $3 per hour and a Choose a time button.' },
+        { src: 'images/parkhfx-details.webp', alt: 'ParkHFX listing details on a phone for Barrington Private Driveway, showing its features, availability and host.' },
+      ],
     },
     'project-two': {
-      t: 'Personalized Event & Social Recommender',
-      s: 'Event discovery and content-based recommendations.',
+      t: 'Proofly',
+      s: 'Private receipt and warranty vault for personal purchases',
       ic: 'bolt',
-      c: ['#ffb340', '#f2570c'],
-      i: [['Event APIs', '3+', 'Integrated'], ['Events', '30+', 'Normalized weekly'], ['Testing', '25+', 'Users'], ['Relevance', '85%', 'During testing']],
-      w: 'Engineered an ETL pipeline that normalizes events from three or more APIs, including Meetup and Eventbrite, into a centralized discovery feed. Built a content-based recommendation engine, authentication, periodic API polling, and a responsive web interface.',
+      c: ['#315DCE', '#315DCE'],
+      img: 'images/proofly-icon.svg',
+      i: [['Backend', 'Java 21', 'Spring Boot 3.4, Spring Security'], ['Frontend', 'React 19', 'TypeScript, Vite, TanStack Query'], ['Database', 'PostgreSQL 16', 'Flyway, H2 for local dev'], ['OCR', 'Tesseract.js', 'Runs in the browser']],
+      w: 'Proofly is a private, searchable vault that keeps purchase records, receipt evidence, product details, and warranty information together in one place. I built a React and TypeScript frontend and a Spring Boot REST API on PostgreSQL, with session-based authentication, CSRF protection, and Flyway migrations. Receipt OCR runs in the browser with Tesseract.js, and its results are treated as suggestions for the user to review.',
+      wMore: 'Users can add purchases manually or upload receipt images, and store product identifiers, warranty coverage, return dates, and supporting documents. Purchases can be searched and filtered, organized into collections, and viewed grouped by store, and the app shows warranty status and purchase history. Purchase data exports as CSV, and warranty reminders export as an iCalendar (.ics) file for import into a calendar; the app does not send email or push notifications. Uploaded evidence is stored as files, while searchable purchase metadata stays in the relational database. Proofly runs locally on an in-memory H2 database with a demo sign-in (data resets when the backend stops), or as a Docker Compose stack with PostgreSQL, the API, and an Nginx-served frontend. Evidence uses local filesystem storage and Compose uses development credentials, so a public deployment would need persistent storage, new secrets, and HTTPS.',
       v: [
-        ['1.0', 'Resume project', 'Project release', 'Built and tested event discovery, authentication, and recommendation features.'],
+        ['0.1', 'Local-first', 'In progress', 'The current build covers purchase tracking from entry to export: manual entry or receipt upload with in-browser OCR suggestions, warranty and return-date tracking, collections and store views, and CSV and calendar exports. The backend uses session-based authentication with CSRF protection and Flyway-managed PostgreSQL migrations, with a local H2 profile for database-free development, and both the backend and frontend include test suites.'],
       ],
-      r: [['30+', 'Events weekly'], ['85%', 'Recommendation relevance'], ['25+', 'Test users']],
-      stack: 'Node.js, MongoDB, REST APIs',
-      live: '#',
-      repo: '#',
+      r: [['10', 'Backend tests passing'], ['2', 'Export formats (CSV, iCalendar)'], ['3', 'Containerized services (PostgreSQL, API, frontend)']],
+      stack: 'React 19, TypeScript, Vite, TanStack Query, Tesseract.js, Java 21, Spring Boot 3.4, PostgreSQL',
+      live: 'https://mitanshmistry.github.io/proofly/',
+      liveText: 'mitanshmistry.github.io/proofly',
+      repo: 'https://github.com/MitanshMistry/proofly',
+      repoText: 'github.com/MitanshMistry/proofly',
+      shots: [
+        { src: 'images/proofly-dashboard.png', alt: 'Proofly read-only demo dashboard showing sample purchases and active, expiring, expired, and incomplete warranty summaries.' },
+        { src: 'images/proofly-purchases.png', alt: 'Proofly purchases list showing fictional sample purchases, warranty statuses, a warranty filter, sort control, and global search.' },
+        { src: 'images/proofly-warranty.png', alt: 'Proofly warranty coverage page showing sample purchases and filters for all, active, expiring, expired, and missing warranty records.' },
+      ],
     },
   },
 };
