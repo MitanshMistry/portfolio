@@ -24,6 +24,8 @@
 <symbol id="i-in" viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9" rx=".5"/><circle cx="4" cy="4" r="2"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14.5 2.5V6a1 1 0 0 0 1 1H19M9 12.5h6M9 16h6"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="m15.5 7.5 4.5 4.5-4.5 4.5M8.5 7.5 4 12l4.5 4.5"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.2h5.3L10 21l7.5-10.2h-5.3z"/></symbol>
@@ -47,7 +49,18 @@
       <h1 class="lt">Home</h1>
       <div class="me"><img class="mono portrait" src="IMG_7429.JPG" alt="Mitansh Mistry"><div><h2 class="nm" data-c="person.name"></h2><p class="muted" data-c="person.headline"></p><span class="chip"><i class="dot"></i></span></div></div>
       <div class="acts"></div>
-      <button class="feat"><small data-c="featured.label"></small><b data-c="featured.title"></b><span data-c="featured.blurb"></span></button>
+      <div class="featured-carousel" role="region" aria-roledescription="carousel" aria-label="Featured projects">
+        <div class="featured-viewport">
+          <div class="featured-track" data-featured-track></div>
+        </div>
+        <div class="featured-controls" role="group" aria-label="Featured project navigation">
+          <button class="featured-control" type="button" data-featured-prev aria-label="Previous project"><svg class="i"><use href="#i-back"/></svg></button>
+          <div class="featured-indicators" data-featured-indicators role="group" aria-label="Choose a featured project"></div>
+          <button class="featured-control featured-rotation" type="button" data-featured-rotation aria-label="Pause automatic rotation"><svg class="i"><use href="#i-pause"/></svg></button>
+          <button class="featured-control featured-next" type="button" data-featured-next aria-label="Next project"><svg class="i"><use href="#i-back"/></svg></button>
+        </div>
+        <span class="sr-only" data-featured-status aria-live="off" aria-atomic="true"></span>
+      </div>
     </div></div>
   </section>
 

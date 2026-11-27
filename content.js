@@ -22,14 +22,26 @@ const CONTENT = {
     resume: 'Mitansh_Mistry_Resume.pdf',
   },
 
-  featured: {
-    project: 'project-one',
-    label: 'Featured project',
-    title: 'ParkHFX',
-    blurb: 'Peer-to-peer parking marketplace for Halifax.',
-    bg: 'images/parkhfx-desktop.webp', // optional: wide screenshot used as the card background
-    phone: 'images/parkhfx-mobile.webp', // optional: phone screenshot shown in an iPhone frame
-  },
+  featured: [
+    {
+      project: 'project-one',
+      label: 'Featured project',
+      bg: 'images/parkhfx-desktop.webp',
+      phone: 'images/parkhfx-mobile.webp',
+    },
+    {
+      project: 'project-two',
+      label: 'Featured project',
+      bg: 'images/proofly-desktop.png',
+      phone: 'images/proofly-dashboard.png',
+    },
+    {
+      project: 'project-three',
+      label: 'Featured project',
+      bg: 'images/halifax-street-records-desktop.png',
+      phone: 'images/halifax-street-records-dashboard.png',
+    },
+  ],
 
   about: 'Bachelor of Applied Computer Science student at Dalhousie University, with experience in full-stack development, data analysis, and software engineering. Interested in building reliable web applications, data-driven systems, and practical tools.',
   education: {
@@ -96,6 +108,30 @@ const CONTENT = {
         { src: 'images/proofly-dashboard.png', alt: 'Proofly read-only demo dashboard showing sample purchases and active, expiring, expired, and incomplete warranty summaries.' },
         { src: 'images/proofly-purchases.png', alt: 'Proofly purchases list showing fictional sample purchases, warranty statuses, a warranty filter, sort control, and global search.' },
         { src: 'images/proofly-warranty.png', alt: 'Proofly warranty coverage page showing sample purchases and filters for all, active, expiring, expired, and missing warranty records.' },
+      ],
+    },
+    'project-three': {
+      t: 'Halifax Street Records',
+      s: 'Resident-focused dashboard of HRM street-surface reports',
+      ic: 'db',
+      c: ['#174c6e', '#0b6b7a'],
+      img: 'images/halifax-street-records-icon.svg',
+      i: [['Sample', '5,076 reports', 'Nov 2025 – Oct 2026'], ['Typical close', '1 day', 'Recorded close date'], ['Districts', '16', 'Numeric HRM districts'], ['Data sources', '4', 'Public Cityworks datasets']],
+      w: 'Halifax Street Records is a resident-focused summary of past HRM Street Surface Maintenance reports. I built a Python data pipeline that processes public Cityworks datasets and publishes aggregate-only data to a static dashboard. Residents can explore recorded close-time estimates, reports without a close date, reporting patterns, and district summaries.',
+      wMore: 'The site includes an All of HRM summary and pages for each of the 16 numeric district codes. For the 5,076 reports started from November 1, 2025 to October 31, 2026, the estimated typical time until a close date was recorded was 1 calendar day; for about 9 in 10 reports, it was 4 days. The source category is broader than potholes. A recorded close date does not confirm a repair, and this published snapshot is not a live feed, HRM service, or individual request tracker.',
+      v: [
+        ['2026.11', 'Data snapshot', '24 Nov 2026', 'Published an aggregate-only dashboard snapshot with All of HRM and district-level views, sourced estimates, and clear data limitations.'],
+      ],
+      r: [['5,076', 'Reports in the sample'], ['16', 'HRM districts covered'], ['4', 'Public source datasets']],
+      stack: 'Python, static HTML, CSS, inline SVG, vanilla JavaScript, GitHub Pages',
+      live: 'https://mitanshmistry.github.io/halifax-street-records/',
+      liveText: 'mitanshmistry.github.io/halifax-street-records',
+      repo: 'https://github.com/MitanshMistry/halifax-street-records',
+      repoText: 'github.com/MitanshMistry/halifax-street-records',
+      shots: [
+        { src: 'images/halifax-street-records-dashboard.png', alt: 'Mobile view of Halifax Street Records showing the report summary title and All of HRM district selector.' },
+        { src: 'images/halifax-street-records-report-trends.png', alt: 'Mobile view of the monthly HRM street-surface report chart, including the March 2025 peak.' },
+        { src: 'images/halifax-street-records-report-history.png', alt: 'Mobile view of Halifax Street Records’ methodology page explaining that a recorded close date does not prove a road was repaired.' },
       ],
     },
   },

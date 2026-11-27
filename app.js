@@ -12,6 +12,14 @@ const detail = $('s-detail');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TABS = ['home', 'projects', 'profile'];
 const { person, links, featured, skills, projects: P } = CONTENT;
+let featuredIndex = 0, featuredCards = [], featuredTransitioning = false, featuredWrapResetPosition = null;
+const featuredTrackElement = document.querySelector('[data-featured-track]');
+const featuredRotationElement = document.querySelector('[data-featured-rotation]');
+const FEATURED_AUTOPLAY_INTERVAL = 5000;
+const featuredMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let featuredAutoplayTimer = null;
+let featuredAutoplayPaused = featuredMotionPreference.matches;
+let featuredCarouselHovered = false, featuredCarouselFocused = false;
 
 const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const ease = () => getComputedStyle(root).getPropertyValue('--sp').trim() || 'ease-out';
@@ -58,14 +66,151 @@ const skillRow = (s) =>
 const PHONE = (src) =>
   `<span class="ph" aria-hidden="true"><span class="pf"><span class="sc"><span class="st"><time>9:41</time><i></i><svg viewBox="0 0 100 24"><rect x="0" y="14" width="5" height="7" rx="1.2"/><rect x="8" y="10" width="5" height="11" rx="1.2"/><rect x="16" y="6" width="5" height="15" rx="1.2"/><rect x="24" y="1.5" width="5" height="19.5" rx="1.2"/><path d="M45.5 5.2c4.2 0 8 1.7 10.9 4.5l-2.3 2.4a12.4 12.4 0 0 0-17.2 0l-2.3-2.4a15.7 15.7 0 0 1 10.9-4.5zm0 6.5c2.5 0 4.8 1 6.6 2.7l-2.4 2.4a6.4 6.4 0 0 0-8.4 0l-2.4-2.4a9.4 9.4 0 0 1 6.6-2.7zm0 6.3c1 0 1.9.4 2.600 1.100l-2.600 2.700-2.600-2.700c.7-.7 1.600-1.100 2.600-1.100z"/><rect x="66.5" y="3" width="26" height="15" rx="4.5" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="68.5" y="5" width="22" height="11" rx="3"/><rect x="94.5" y="8" width="2" height="5" rx="1" opacity=".45"/></svg></span><img src="${src}" alt="" width="362" height="780" decoding="async"></span></span></span>`;
 
+function renderProjectCard(element, card) {
+  const project = P[card.project];
+  if (!project) throw new Error(`Unknown featured project: ${card.project}`);
+
+  element.dataset.open = card.project;
+  element.style.backgroundImage = card.bg ? `url("${card.bg}")` : '';
+  element.querySelector('small').textContent = card.label;
+  element.querySelector('b').textContent = project.t;
+  element.querySelector('[data-project-description]').textContent = project.s;
+
+  const phone = element.querySelector('.ph');
+  if (phone) phone.remove();
+  if (card.phone) element.insertAdjacentHTML('beforeend', PHONE(card.phone));
+}
+
+function createFeaturedCard(card, clone = false) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = 'feat';
+  element.innerHTML = '<small></small><b></b><span data-project-description></span>';
+  renderProjectCard(element, card);
+  if (clone) {
+    element.removeAttribute('data-open');
+    element.setAttribute('aria-hidden', 'true');
+    element.tabIndex = -1;
+    element.inert = true;
+  }
+  return element;
+}
+
+function renderFeaturedCards() {
+  featuredCards = featured.map((card) => createFeaturedCard(card));
+  const firstClone = createFeaturedCard(featured[0], true);
+  const lastClone = createFeaturedCard(featured[featured.length - 1], true);
+  featuredTrackElement.replaceChildren(lastClone, ...featuredCards, firstClone);
+  featuredTrackElement.classList.add('no-transition');
+  featuredTrackElement.style.transform = 'translateX(-100%)';
+  featuredTrackElement.offsetWidth;
+  featuredTrackElement.classList.remove('no-transition');
+}
+
+function renderFeaturedIndicators() {
+  const indicators = document.querySelector('[data-featured-indicators]');
+  indicators.replaceChildren(...featured.map((card, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'featured-dot';
+    button.dataset.featuredIndex = index;
+    button.setAttribute('aria-label', `Show ${P[card.project].t}`);
+    return button;
+  }));
+}
+
+function updateFeaturedProjectState(source = 'manual') {
+  const project = P[featured[featuredIndex].project];
+  featuredCards.forEach((card, index) => {
+    const active = index === featuredIndex;
+    card.inert = !active;
+    card.tabIndex = active ? 0 : -1;
+    if (active) card.removeAttribute('aria-hidden');
+    else card.setAttribute('aria-hidden', 'true');
+    card.setAttribute('aria-label', `Featured project ${index + 1} of ${featured.length}: ${P[featured[index].project].t}. ${P[featured[index].project].s}`);
+  });
+  document.querySelectorAll('[data-featured-index]').forEach((button, i) => {
+    if (i === featuredIndex) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+  const status = document.querySelector('[data-featured-status]');
+  status.setAttribute('aria-live', source === 'automatic' ? 'off' : 'polite');
+  status.textContent =
+    `Featured project ${featuredIndex + 1} of ${featured.length}: ${project.t}`;
+}
+
+function updateFeaturedRotationControl() {
+  featuredRotationElement.setAttribute(
+    'aria-label',
+    featuredAutoplayPaused ? 'Start automatic rotation' : 'Pause automatic rotation'
+  );
+  featuredRotationElement.innerHTML = ic(featuredAutoplayPaused ? 'play' : 'pause');
+}
+
+function canRunFeaturedAutoplay() {
+  return !featuredAutoplayPaused && !featuredCarouselHovered && !featuredCarouselFocused &&
+    !document.hidden && activeTab === 'home' && !detailOpen && sheet.hidden;
+}
+
+function scheduleFeaturedAutoplay() {
+  clearTimeout(featuredAutoplayTimer);
+  featuredAutoplayTimer = null;
+  if (!canRunFeaturedAutoplay()) return;
+  featuredAutoplayTimer = setTimeout(() => {
+    featuredAutoplayTimer = null;
+    if (!canRunFeaturedAutoplay()) return;
+    selectFeaturedProject(featuredIndex + 1, 1, false, 'automatic');
+  }, FEATURED_AUTOPLAY_INTERVAL);
+}
+
+function selectFeaturedProject(index, direction = 0, focusCard = false, source = 'manual') {
+  if (featuredTransitioning || featured.length < 2) return false;
+  if (source === 'automatic' && !canRunFeaturedAutoplay()) return false;
+  if (source !== 'automatic') {
+    clearTimeout(featuredAutoplayTimer);
+    featuredAutoplayTimer = null;
+  }
+  const nextIndex = (index + featured.length) % featured.length;
+  if (nextIndex === featuredIndex) {
+    if (source !== 'automatic') scheduleFeaturedAutoplay();
+    return false;
+  }
+
+  const previousIndex = featuredIndex;
+  const forwardDistance = (nextIndex - previousIndex + featured.length) % featured.length;
+  const movement = direction || (forwardDistance <= featured.length / 2 ? 1 : -1);
+  const wrapsForward = movement > 0 && previousIndex === featured.length - 1 && nextIndex === 0;
+  const wrapsBackward = movement < 0 && previousIndex === 0 && nextIndex === featured.length - 1;
+  featuredIndex = nextIndex;
+  updateFeaturedProjectState(source);
+  if (focusCard) featuredCards[featuredIndex].focus({ preventScroll: true });
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) {
+    featuredTrackElement.classList.add('no-transition');
+    featuredTrackElement.style.transform = `translateX(-${(featuredIndex + 1) * 100}%)`;
+    featuredTrackElement.offsetWidth;
+    featuredTrackElement.classList.remove('no-transition');
+    scheduleFeaturedAutoplay();
+    return true;
+  }
+
+  featuredWrapResetPosition = wrapsForward ? 1 : wrapsBackward ? featured.length : null;
+  const trackIndex = wrapsForward ? featured.length + 1 : wrapsBackward ? 0 : featuredIndex + 1;
+  featuredTransitioning = true;
+  document.querySelector('.featured-carousel').setAttribute('aria-busy', 'true');
+  featuredTrackElement.style.transform = `translateX(-${trackIndex * 100}%)`;
+  return true;
+}
+
 function renderStatic() {
   document.title = 'Mitansh’s Portfolio';
   document.querySelectorAll('[data-c]').forEach((el) => { el.textContent = get(CONTENT, el.dataset.c); });
   document.querySelector('.chip').append(person.status);
-  const feat = document.querySelector('.feat');
-  feat.dataset.open = featured.project;
-  if (featured.bg) feat.style.backgroundImage = `url("${featured.bg}")`;
-  if (featured.phone) feat.insertAdjacentHTML('beforeend', PHONE(featured.phone));
+  renderFeaturedCards();
+  renderFeaturedIndicators();
+  updateFeaturedProjectState();
+  updateFeaturedRotationControl();
   document.querySelectorAll('a[data-vcf]').forEach((a) => { a.href = person.vcf; });
   document.querySelectorAll('.acts').forEach((e) => { e.innerHTML = ACTS; });
   $('skills').innerHTML = skills.map(skillRow).join('');
@@ -153,6 +298,7 @@ function route() {
     if (detailOpen) closeDetail();
     showTab(TABS.includes(h) ? h : 'home');
   }
+  scheduleFeaturedAutoplay();
 }
 
 function go(n) {
@@ -175,6 +321,7 @@ function openSheet(btn, title, html) {
   $('sh-b').innerHTML = html;
   sheet.scrollTop = 0;
   scrim.hidden = sheet.hidden = false;
+  scheduleFeaturedAutoplay();
   inertSet.forEach((e) => (e.inert = true));
   if (!reduce) {
     flip(sheet, btn.getBoundingClientRect(), '36px');
@@ -188,6 +335,7 @@ function closeSheet() {
     scrim.hidden = sheet.hidden = true;
     inertSet.forEach((e) => (e.inert = false));
     from && from.focus();
+    scheduleFeaturedAutoplay();
   };
   reduce
     ? done()
@@ -264,6 +412,72 @@ document.addEventListener('pointerdown', (e) => {
   b.style.setProperty('--my', e.clientY - r.top + 'px');
 }, { passive: true });
 
+const featuredCarouselElement = document.querySelector('.featured-carousel');
+let featuredPointerStart = null, suppressFeaturedClickUntil = 0;
+featuredCarouselElement.addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.feat');
+  if (featuredTransitioning || e.pointerType !== 'touch' || !e.isPrimary || card !== featuredCards[featuredIndex]) return;
+  featuredPointerStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+document.addEventListener('pointerup', (e) => {
+  if (!featuredPointerStart || e.pointerId !== featuredPointerStart.id) return;
+  const dx = e.clientX - featuredPointerStart.x, dy = e.clientY - featuredPointerStart.y;
+  featuredPointerStart = null;
+  if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+  const direction = dx < 0 ? 1 : -1;
+  if (selectFeaturedProject(featuredIndex + direction, direction)) {
+    suppressFeaturedClickUntil = performance.now() + 500;
+  }
+}, { passive: true });
+document.addEventListener('pointercancel', (e) => {
+  if (featuredPointerStart && e.pointerId === featuredPointerStart.id) featuredPointerStart = null;
+}, { passive: true });
+featuredCarouselElement.addEventListener('click', (e) => {
+  if (!e.target.closest('.feat') || performance.now() >= suppressFeaturedClickUntil) return;
+  e.preventDefault();
+  e.stopPropagation();
+  suppressFeaturedClickUntil = 0;
+}, true);
+featuredTrackElement.addEventListener('transitionend', (e) => {
+  if (e.target !== featuredTrackElement || e.propertyName !== 'transform') return;
+  if (featuredWrapResetPosition !== null) {
+    featuredTrackElement.classList.add('no-transition');
+    featuredTrackElement.style.transform = `translateX(-${featuredWrapResetPosition * 100}%)`;
+    featuredTrackElement.offsetWidth;
+    featuredTrackElement.classList.remove('no-transition');
+    featuredWrapResetPosition = null;
+  }
+  featuredTransitioning = false;
+  featuredCarouselElement.removeAttribute('aria-busy');
+  scheduleFeaturedAutoplay();
+});
+featuredCarouselElement.addEventListener('pointerenter', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  featuredCarouselHovered = true;
+  scheduleFeaturedAutoplay();
+});
+featuredCarouselElement.addEventListener('pointerleave', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  featuredCarouselHovered = false;
+  scheduleFeaturedAutoplay();
+});
+featuredCarouselElement.addEventListener('focusin', () => {
+  featuredCarouselFocused = true;
+  scheduleFeaturedAutoplay();
+});
+featuredCarouselElement.addEventListener('focusout', (e) => {
+  featuredCarouselFocused = featuredCarouselElement.contains(e.relatedTarget);
+  scheduleFeaturedAutoplay();
+});
+document.addEventListener('visibilitychange', scheduleFeaturedAutoplay);
+featuredMotionPreference.addEventListener('change', (e) => {
+  if (e.matches) {
+    featuredAutoplayPaused = true;
+    updateFeaturedRotationControl();
+  }
+  scheduleFeaturedAutoplay();
+});
+
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s);
   if (q('[data-ph]')) { e.preventDefault(); toast('Placeholder link'); return; }
@@ -294,7 +508,18 @@ document.addEventListener('click', (e) => {
   }
   if (q('[data-vh]')) return openSheet(q('[data-vh]'), 'Version History', VH(curId));
   if (q('[data-nav]')) return go(q('[data-nav]').dataset.nav);
+  if (featuredTransitioning && q('.featured-carousel .feat')) { e.preventDefault(); return; }
   let b;
+  if ((b = q('[data-featured-prev]'))) { selectFeaturedProject(featuredIndex - 1, -1); return; }
+  if ((b = q('[data-featured-next]'))) { selectFeaturedProject(featuredIndex + 1, 1); return; }
+  if ((b = q('[data-featured-index]'))) { selectFeaturedProject(Number(b.dataset.featuredIndex)); return; }
+  if ((b = q('[data-featured-rotation]'))) {
+    featuredAutoplayPaused = !featuredAutoplayPaused;
+    if (!featuredAutoplayPaused) featuredCarouselFocused = false;
+    updateFeaturedRotationControl();
+    scheduleFeaturedAutoplay();
+    return;
+  }
   if ((b = q('[data-go]'))) return go(b.dataset.go);
   if ((b = q('[data-open]'))) { origin = b.classList.contains('feat') ? b : null; location.hash = '#' + b.dataset.open; return; }
   if (q('[data-back]')) { deep ? (location.hash = '#' + prevTab) : history.back(); return; }
@@ -324,6 +549,13 @@ $('glass').addEventListener('input', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !sheet.hidden) closeSheet();
+  const carousel = e.target.closest?.('.featured-carousel');
+  if (carousel && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    const direction = e.key === 'ArrowRight' ? 1 : -1;
+    selectFeaturedProject(featuredIndex + direction, direction, Boolean(e.target.closest?.('.feat')));
+    return;
+  }
   const button = e.target.closest?.('[data-mode]');
   if (!button || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
   e.preventDefault();
