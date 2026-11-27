@@ -79,7 +79,7 @@ const CONTENT = {
       repo: 'https://github.com/MitanshMistry/parkhfx',
       liveText: 'mitanshmistry.github.io/parkhfx',
       repoText: 'github.com/MitanshMistry/parkhfx',
-      img: 'images/parkhfx-icon.png',
+      img: 'images/parkhfx-icon.svg',
       shots: [
         { src: 'images/parkhfx-mobile.webp', alt: 'ParkHFX home page on a phone, showing the destination, date and arrival time search form.' },
         { src: 'images/parkhfx-listing.webp', alt: 'ParkHFX listing page on a phone, showing a photo of a Downtown Halifax driveway, the price of $3 per hour and a Choose a time button.' },
